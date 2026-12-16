@@ -7,10 +7,12 @@ from nltk.corpus import stopwords
 
 from preprocess import download_nltk_resources
 
+
 def load_t5_model(model_name='t5-small'):
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
     return tokenizer, model
+
 
 def generate_t5_summary(text, tokenizer, model):
     input_text = "summarize: " + text
@@ -26,11 +28,23 @@ def generate_t5_summary(text, tokenizer, model):
         )
     return tokenizer.decode(outputs[0], skip_special_tokens=True)
 
-def textrank_summary(text, num_sentences=3):
-    """Simple TextRank-based extractive summarization."""
+
+def frequency_extractive_summary(text, num_sentences=3):
+    """
+    Extractive summarization using normalized word-frequency sentence scoring.
+
+    Note: This is a lightweight frequency-based heuristic (not graph-based
+    TextRank). It scores each sentence by summing normalized non-stopword
+    frequencies and returns the highest-scoring sentences in original order.
+    """
+    if not text or not text.strip() or num_sentences <= 0:
+        return ""
+
     download_nltk_resources()
     stop_words = set(stopwords.words('english'))
     sentences = sent_tokenize(text)
+    if not sentences:
+        return ""
     if len(sentences) <= num_sentences:
         return ' '.join(sentences)
 
@@ -44,10 +58,16 @@ def textrank_summary(text, num_sentences=3):
     max_freq = max(word_freq.values()) if word_freq else 1
     word_freq = {w: f / max_freq for w, f in word_freq.items()}
 
-    sent_scores = {}
-    for sent in sentences[:30]:
-        score = sum(word_freq.get(w, 0) for w in clean(sent).split())
-        sent_scores[sent] = score
+    candidate_sentences = sentences[:30]
+    sent_scores = {
+        idx: sum(word_freq.get(w, 0) for w in clean(sent).split())
+        for idx, sent in enumerate(candidate_sentences)
+    }
 
-    top_sents = sorted(sent_scores, key=sent_scores.get, reverse=True)[:num_sentences]
-    return ' '.join(s for s in sentences if s in top_sents)
+    top_indices = set(sorted(sent_scores, key=sent_scores.get, reverse=True)[:num_sentences])
+    return ' '.join(candidate_sentences[i] for i in sorted(top_indices))
+
+
+def textrank_summary(text, num_sentences=3):
+    """Backward-compatible wrapper for frequency_extractive_summary."""
+    return frequency_extractive_summary(text, num_sentences=num_sentences)
