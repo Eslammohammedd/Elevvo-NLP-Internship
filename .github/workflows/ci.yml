@@ -27,6 +27,7 @@ jobs:
           - Task_3_Fake_News
           - Task_4_NER
           - Task_5_Topic_Modeling
+          - Task_6_Question_Answering
           - Task_7_Text_Summarization
     defaults:
       run:
@@ -44,4 +45,9 @@ jobs:
         if: matrix.task == 'Task_4_NER'
         run: python -m spacy download en_core_web_sm
       - name: Run tests
-        run: python -m pytest tests -q
+        run: |
+          if [ "${{ matrix.task }}" = "Task_6_Question_Answering" ]; then
+            python -m pytest tests/test_qa_span.py -q
+          else
+            python -m pytest tests -q
+          fi
