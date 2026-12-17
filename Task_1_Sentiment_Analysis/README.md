@@ -6,28 +6,32 @@ This project classifies **IMDb movie reviews** as **positive** or **negative** u
 ## Project Structure
 ```text
 Task_1_Sentiment_Analysis/
-├── assets/                  # Output images (word clouds, model comparison, top words)
+├── assets/                          # Output images (word clouds, model comparison, top words)
 │   ├── eda_plots.png
 │   ├── model_comparison.png
 │   ├── top_words.png
 │   └── wordclouds.png
-├── data/                    # Dataset files and generated results
-│   ├── train.csv            # IMDb training split (local cache)
-│   ├── test.csv             # IMDb test split (local cache)
-│   ├── results.csv          # Per-sample model predictions
-│   └── results_summary.json # Aggregated accuracy/F1 metrics
-├── models/                  # Saved trained models (Joblib)
-├── notebooks/               # Jupyter notebook for EDA
-│   └── sentiment_analysis.ipynb
-├── src/                     # Source code
-│   ├── main.py              # Pipeline runner (train + evaluate)
-│   ├── preprocess.py        # Text cleaning and lemmatization
-│   ├── train.py             # Model training and evaluation logic
-│   └── generate_results.py  # Standardized results reporter (CSV + JSON)
-├── tests/                   # Unit tests
+├── data/                            # Dataset files and generated results
+│   ├── train.csv                    # IMDb training split (generated at runtime / excluded by .gitignore)
+│   ├── test.csv                     # IMDb test split (generated at runtime / excluded by .gitignore)
+│   ├── results.csv                  # Per-sample predictions (generated at runtime / excluded by .gitignore)
+│   └── results_summary.json         # Aggregated accuracy/F1 metrics (tracked)
+├── models/                          # Saved trained models (generated at runtime / excluded by .gitignore)
+├── notebooks/                       # Jupyter notebook and exported notebook figures (tracked)
+│   ├── eda_plots.png
+│   ├── model_comparison.png
+│   ├── sentiment_analysis.ipynb
+│   ├── top_words.png
+│   └── wordclouds.png
+├── src/                             # Source code
+│   ├── main.py                      # Pipeline runner (train + evaluate)
+│   ├── preprocess.py                # Text cleaning and lemmatization
+│   ├── train.py                     # Model training and evaluation logic
+│   └── generate_results.py          # Standardized results reporter (CSV + JSON)
+├── tests/                           # Unit tests
 │   └── test_preprocess.py
-├── README.md                # Project documentation
-└── requirements.txt         # Python dependencies
+├── README.md                        # Project documentation
+└── requirements.txt                 # Python dependencies
 ```
 
 ## Installation
