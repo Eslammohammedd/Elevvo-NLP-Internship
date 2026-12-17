@@ -6,27 +6,28 @@ This project classifies political news statements as **real** or **fake** using 
 ## Project Structure
 ```text
 Task_3_Fake_News/
-├── assets/                        # Output images (word clouds, feature charts, EDA)
+├── assets/                          # Output images (word clouds, feature charts, EDA)
 │   ├── detection_results.png
 │   ├── discriminating_features.png
 │   ├── eda_plots.png
 │   └── fake_vs_real_wordclouds.png
-├── data/                          # Dataset files and generated results
-│   ├── train.csv                  # LIAR training split (local cache)
-│   ├── test.csv                   # LIAR test split (local cache)
-│   ├── results.csv                # Per-sample model predictions
-│   └── results_summary.json       # Aggregated accuracy/F1 metrics
-├── models/                        # Saved trained models (Joblib)
-├── notebooks/                     # Jupyter notebook for EDA
-├── src/                           # Source code
-│   ├── main.py                    # Pipeline runner (train + evaluate)
-│   ├── preprocess.py              # Text cleaning and binary label mapping
-│   ├── train.py                   # Model training and evaluation logic
-│   └── generate_results.py        # Standardized results reporter (CSV + JSON)
-├── tests/                         # Unit tests
+├── data/                            # Dataset files and generated results
+│   ├── train.csv                    # LIAR training split (generated at runtime / excluded by .gitignore)
+│   ├── test.csv                     # LIAR test split (generated at runtime / excluded by .gitignore)
+│   ├── results.csv                  # Per-sample model predictions (generated at runtime / excluded by .gitignore)
+│   └── results_summary.json         # Aggregated accuracy/F1 metrics (tracked)
+├── models/                          # Saved trained models (generated at runtime / excluded by .gitignore)
+├── notebooks/                       # Jupyter notebook for EDA (tracked)
+│   └── fake_news_detection.ipynb
+├── src/                             # Source code
+│   ├── main.py                      # Pipeline runner (train + evaluate)
+│   ├── preprocess.py                # Text cleaning and binary label mapping
+│   ├── train.py                     # Model training and evaluation logic
+│   └── generate_results.py          # Standardized results reporter (CSV + JSON)
+├── tests/                           # Unit tests
 │   └── test_preprocess.py
-├── README.md                      # Project documentation
-└── requirements.txt               # Python dependencies
+├── README.md                        # Project documentation
+└── requirements.txt                 # Python dependencies
 ```
 
 ## Installation
