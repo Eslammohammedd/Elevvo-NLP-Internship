@@ -6,26 +6,30 @@ This project classifies **news articles** into four categories — **World, Spor
 ## Project Structure
 ```text
 Task_2_News_Classification/
-├── assets/                       # Output images (word clouds, classification results, EDA)
+├── assets/                          # Output images (word clouds, classification results, EDA)
 │   ├── category_wordclouds.png
 │   ├── classification_results.png
 │   └── eda_plots.png
-├── data/                         # Dataset files and generated results
-│   ├── train.csv                 # AG News training split (local cache)
-│   ├── test.csv                  # AG News test split (local cache)
-│   ├── results.csv               # Per-sample model predictions
-│   └── results_summary.json      # Aggregated accuracy/F1 metrics
-├── models/                       # Saved trained models (Joblib)
-├── notebooks/                    # Jupyter notebook for EDA
-├── src/                          # Source code
-│   ├── main.py                   # Pipeline runner (train + evaluate)
-│   ├── preprocess.py             # Text cleaning and lemmatization
-│   ├── train.py                  # Model training and evaluation logic
-│   └── generate_results.py       # Standardized results reporter (CSV + JSON)
-├── tests/                        # Unit tests
+├── data/                            # Dataset files and generated results
+│   ├── train.csv                    # AG News training split (generated at runtime / excluded by .gitignore)
+│   ├── test.csv                     # AG News test split (generated at runtime / excluded by .gitignore)
+│   ├── results.csv                  # Per-sample predictions (generated at runtime / excluded by .gitignore)
+│   └── results_summary.json         # Aggregated accuracy/F1 metrics (tracked)
+├── models/                          # Saved trained models (generated at runtime / excluded by .gitignore)
+├── notebooks/                       # Jupyter notebook and exported notebook figures (tracked)
+│   ├── category_wordclouds.png
+│   ├── classification_results.png
+│   ├── eda_plots.png
+│   └── news_classification.ipynb
+├── src/                             # Source code
+│   ├── main.py                      # Pipeline runner (train + evaluate)
+│   ├── preprocess.py                # Text cleaning and lemmatization
+│   ├── train.py                     # Model training and evaluation logic
+│   └── generate_results.py          # Standardized results reporter (CSV + JSON)
+├── tests/                           # Unit tests
 │   └── test_preprocess.py
-├── README.md                     # Project documentation
-└── requirements.txt              # Python dependencies
+├── README.md                        # Project documentation
+└── requirements.txt                 # Python dependencies
 ```
 
 ## Installation
