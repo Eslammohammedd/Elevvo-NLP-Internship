@@ -16,10 +16,7 @@ Task_2_News_Classification/
 │   ├── results.csv                  # Per-sample predictions (generated at runtime / excluded by .gitignore)
 │   └── results_summary.json         # Aggregated accuracy/F1 metrics (tracked)
 ├── models/                          # Saved trained models (generated at runtime / excluded by .gitignore)
-├── notebooks/                       # Jupyter notebook and exported notebook figures (tracked)
-│   ├── category_wordclouds.png
-│   ├── classification_results.png
-│   ├── eda_plots.png
+├── notebooks/                       # Jupyter notebook (exports figures directly to assets/)
 │   └── news_classification.ipynb
 ├── src/                             # Source code
 │   ├── main.py                      # Pipeline runner (train + evaluate)
