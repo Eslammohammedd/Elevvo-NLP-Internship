@@ -45,7 +45,7 @@ def main():
                 truth = answers_dict['text'][0]
             else:
                 truth = ""
-        except:
+        except (ValueError, SyntaxError, KeyError, TypeError):
             truth = str(row['answers'])
 
         result = answer_question(qa_pipeline, context, question)
