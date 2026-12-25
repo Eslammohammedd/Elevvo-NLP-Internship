@@ -30,7 +30,7 @@ def test_elevvo_apptest_real_resume_matching_and_news_classification():
     compute_btn = [b for b in at.button if "Compute Explainable Similarity" in b.label][0]
     compute_btn.click().run()
     assert not at.exception
-    assert any("Top Shared Keywords:" in s.value for s in at.success)
+    assert any("Top Shared Keywords" in s.value for s in at.success)
 
     # Also test News Classifier tab button
     news_btn = [b for b in at.button if "Classify Headline" in b.label][0]
