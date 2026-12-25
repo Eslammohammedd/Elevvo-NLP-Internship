@@ -1,9 +1,10 @@
 """
-Interactive Streamlit Live Demo — Elevvo Pathways NLP Internship (8 Tasks).
+Elevvo Pathways — NLP Studio (UI Redesign v2)
 
 Delegates resume-to-JD input validation, character limits, CPU TF-IDF scoring,
 and shared-term explainability directly to ``src.demo_service``.
-No visitor inputs are stored or logged.
+Explicitly differentiates deployed lightweight CPU models from offline
+Transformer evaluations (DistilBERT QA, T5-Small, SentenceTransformers).
 """
 from __future__ import annotations
 
@@ -17,10 +18,42 @@ from sklearn.svm import LinearSVC
 from src.demo_service import MAX_INPUT_CHARS, MIN_INPUT_CHARS, score_resume_tfidf
 
 st.set_page_config(
-    page_title="Elevvo NLP Internship | Interactive Demo Suite",
-    page_icon="🧠",
+    page_title="Elevvo NLP Studio | Interactive Suite",
     layout="wide",
 )
+
+NLP_CSS = """
+<style>
+  .stApp { background-color: #FAFAFA; color: #0F172A; }
+  h1, h2, h3 { color: #0F172A !important; font-family: 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.02em; }
+  p, li, label, span { color: #1E293B; }
+  div[data-testid="stMetric"] {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-top: 3px solid #4338CA;
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  div[data-testid="stMetricValue"] { color: #0F172A !important; font-weight: 700; }
+  div[data-testid="stMetricLabel"] { color: #475569 !important; font-weight: 600; }
+  .nlp-banner {
+    background: #EEF2FF;
+    border: 1px solid #C7D2FE;
+    border-left: 4px solid #4338CA;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    color: #1E1B4B;
+  }
+  .stButton > button[kind="primary"] {
+    background-color: #4338CA;
+    border-color: #4338CA;
+    color: #FFFFFF !important;
+    font-weight: 600;
+  }
+  .stButton > button[kind="primary"] * { color: #FFFFFF !important; }
+</style>
+"""
 
 NEWS_SEED_CORPUS = [
     ("Quarterly earnings beat Wall Street analyst forecasts as tech stocks rally", "Business"),
@@ -51,21 +84,27 @@ def get_news_demo_pipeline() -> Pipeline:
 
 
 def main() -> None:
+    st.markdown(NLP_CSS, unsafe_allow_html=True)
     st.title("Elevvo Pathways — NLP Internship Interactive Suite")
-    st.caption(
-        "Lightweight CPU deployment backed by `src/demo_service.py` and `src/nltk_resources.py`. "
-        "Visitor inputs are validated and processed strictly in memory."
+    st.markdown(
+        '<div class="nlp-banner">'
+        "<strong>Deployed CPU Demo vs. Offline Transformer Benchmarks:</strong> "
+        "This web app runs deterministic CPU TF-IDF and LinearSVC pipelines via <code>src/demo_service.py</code> "
+        "(zero external API keys, inputs processed strictly in memory). Heavy Transformer tasks "
+        "(DistilBERT QA, T5-Small Summarization, SentenceTransformers) are documented with verified offline metrics."
+        "</div>",
+        unsafe_allow_html=True,
     )
 
     tab_match, tab_news, tab_all = st.tabs(
-        ["Resume-to-JD Matcher (Explainable)", "News Topic Classifier (Demo)", "All 8 Tasks & Verified Metrics"]
+        ["Resume-to-JD Matcher (Explainable)", "News Topic Classifier (Demo)", "Preprocessing & All 8 Tasks"]
     )
 
     with tab_match:
         st.subheader("Explainable Resume-to-Job-Description Matcher")
         st.caption(
-            f"Runs bounded CPU TF-IDF cosine similarity ({MIN_INPUT_CHARS}–{MAX_INPUT_CHARS:,} chars) via `src.demo_service.score_resume_tfidf`. "
-            "Full offline Task 8 notebook uses `SentenceTransformers (all-mpnet-base-v2)` (0.7706 mean top-1 cosine similarity)."
+            f"Bounded CPU TF-IDF cosine similarity ({MIN_INPUT_CHARS}–{MAX_INPUT_CHARS:,} characters). "
+            "Offline Task 8 evaluation uses `SentenceTransformers (all-mpnet-base-v2)` (0.7706 mean top-1 cosine similarity)."
         )
         c1, c2, c3 = st.columns(3)
         if c1.button("Load AI Intern Example", use_container_width=True):
@@ -88,9 +127,11 @@ def main() -> None:
             st.session_state["el_res"] = ""
             st.session_state["el_jd"] = ""
 
-        col_l, col_r = st.columns(2)
+        col_l, col_r = st.columns(2, gap="medium")
         res_txt = col_l.text_area("Resume Text", value=st.session_state.get("el_res", ""), height=150, max_chars=MAX_INPUT_CHARS)
         jd_txt = col_r.text_area("Job Description Text", value=st.session_state.get("el_jd", ""), height=150, max_chars=MAX_INPUT_CHARS)
+        col_l.caption(f"Length: {len(res_txt.strip()):,} / {MAX_INPUT_CHARS:,} chars")
+        col_r.caption(f"Length: {len(jd_txt.strip()):,} / {MAX_INPUT_CHARS:,} chars")
 
         if st.button("Compute Explainable Similarity", type="primary"):
             try:
@@ -111,8 +152,8 @@ def main() -> None:
     with tab_news:
         st.subheader("4-Class News Categorization (Lightweight CPU Demo)")
         st.caption(
-            "Note: Full AG News 120k-sample training (88.1% F1) lives in `Task_2_News_Classification/`. "
-            "This lightweight web demo uses a compact seed corpus so free-tier CPU memory stays under 150 MB."
+            "Full AG News 120k-sample training (88.1% F1) lives in `Task_2_News_Classification/`. "
+            "This interactive demo uses a compact seed corpus so free-tier CPU memory stays under 150 MB."
         )
         ex1, ex2, ex3, ex4 = st.columns(4)
         if ex1.button("Sci/Tech Example", use_container_width=True):
@@ -139,11 +180,12 @@ def main() -> None:
                 st.success(f"Predicted Category: **{pred}** ({ms:.2f} ms)")
 
     with tab_all:
-        st.subheader("Verified Benchmarks Across All 8 Internship Tasks")
+        st.subheader("Verified Benchmarks & Preprocessing Configuration")
         st.markdown(
-            "Live CI Status: [![CI](https://github.com/Eslammohammedd/Elevvo-NLP-Internship/actions/workflows/ci.yml/badge.svg)]"
-            "(https://github.com/Eslammohammedd/Elevvo-NLP-Internship/actions/workflows/ci.yml) "
-            "— automated root + 8-task `pytest` suite runs via `scripts/run_all_tests.py`."
+            "- **NLTK Reproducibility (`src/nltk_resources.py`):** Official evaluation uses `python scripts/bootstrap_nltk.py --dir .nltk_data` "
+            "with `ELEVVO_STRICT_NLTK=1` (198 official NLTK English stopwords, WordNet lemmatizer, punkt tokenizer). "
+            "Isolated offline tests use an explicit deterministic fallback without writing to user AppData.\n"
+            "- **Unified Test Runner:** `python scripts/run_all_tests.py` verifies root + all 8 tasks with zero double-counting."
         )
         df = pd.DataFrame(
             [
