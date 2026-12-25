@@ -101,21 +101,27 @@ def main() -> None:
                 result = score_resume_tfidf(res_txt, jd_txt, top_k=8)
                 m1, m2, m3, m4 = st.columns(4)
                 m1.metric("Lexical Cosine Similarity", f"{result['similarity_pct']:.2f}%")
-                m2.metric("Shared Key Terms", str(len(result["matched_terms"])))
-                m3.metric("Missing JD Terms", str(len(result["missing_jd_terms"])))
+                m2.metric("Total Shared Terms", str(result["total_matched_terms"]))
+                m3.metric("Total Missing JD Terms", str(result["total_missing_jd_terms"]))
                 m4.metric("Measured CPU Latency", f"{result['latency_ms']:.2f} ms")
                 st.progress(min(max(result["similarity_score"], 0.0), 1.0))
 
-                if result["matched_terms"]:
-                    st.success("Top Shared Keywords: " + ", ".join(f"`{t}`" for t in result["matched_terms"]))
-                    chips = "".join(f'<span class="kw-chip kw-match">{html.escape(t)}</span>' for t in result["matched_terms"])
-                    st.markdown(f"**Matched Terms:** {chips}", unsafe_allow_html=True)
+                if result["matched_terms_top_k"]:
+                    st.success(
+                        f"Top Shared Keywords (showing {len(result['matched_terms_top_k'])} of {result['total_matched_terms']}): "
+                        + ", ".join(f"`{t}`" for t in result["matched_terms_top_k"])
+                    )
+                    chips = "".join(f'<span class="kw-chip kw-match">{html.escape(t)}</span>' for t in result["matched_terms_top_k"])
+                    st.markdown(f"**Top-Ranked Matched Terms:** {chips}", unsafe_allow_html=True)
                 else:
                     st.info("No overlapping non-stopword n-grams detected.")
 
-                if result["missing_jd_terms"]:
-                    mchips = "".join(f'<span class="kw-chip kw-miss">{html.escape(t)}</span>' for t in result["missing_jd_terms"])
-                    st.markdown(f"**Relevant JD Terms Not Found in Resume:** {mchips}", unsafe_allow_html=True)
+                if result["missing_jd_terms_top_k"]:
+                    mchips = "".join(f'<span class="kw-chip kw-miss">{html.escape(t)}</span>' for t in result["missing_jd_terms_top_k"])
+                    st.markdown(
+                        f"**Relevant JD Terms Not Found in Resume (top {len(result['missing_jd_terms_top_k'])} of {result['total_missing_jd_terms']}):** {mchips}",
+                        unsafe_allow_html=True,
+                    )
 
                 if result["matched_contributions"]:
                     contrib_df = pd.DataFrame(result["matched_contributions"]).set_index("term")
