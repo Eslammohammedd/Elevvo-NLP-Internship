@@ -1,8 +1,8 @@
 """
-Interactive Streamlit Live Demo for Elevvo Pathways NLP Internship (8 Tasks).
-Provides CPU-friendly live inference for classical text classification and
-TF-IDF semantic resume-to-JD matching, plus documented benchmark metrics for
-heavy Transformer models (DistilBERT QA, T5-Small Summarization).
+Interactive Streamlit Live Demo — Elevvo Pathways NLP Internship (8 Tasks).
+
+Delegates resume-to-JD input validation, character limits, CPU TF-IDF scoring,
+and shared-term explainability directly to ``src.demo_service``.
 No visitor inputs are stored or logged.
 """
 from __future__ import annotations
@@ -11,9 +11,10 @@ import time
 import pandas as pd
 import streamlit as st
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
 from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
+
+from src.demo_service import MAX_INPUT_CHARS, MIN_INPUT_CHARS, score_resume_tfidf
 
 st.set_page_config(
     page_title="Elevvo NLP Internship | Interactive Demo Suite",
@@ -52,27 +53,25 @@ def get_news_demo_pipeline() -> Pipeline:
 def main() -> None:
     st.title("Elevvo Pathways — NLP Internship Interactive Suite")
     st.caption(
-        "Lightweight CPU deployment of the 8-task NLP portfolio "
-        "(automated test suite & asset integrity verified on "
-        "[GitHub Actions CI](https://github.com/Eslammohammedd/Elevvo-NLP-Internship/actions/workflows/ci.yml)). "
-        "Visitor inputs are processed strictly in memory and never stored."
+        "Lightweight CPU deployment backed by `src/demo_service.py` and `src/nltk_resources.py`. "
+        "Visitor inputs are validated and processed strictly in memory."
     )
 
     tab_match, tab_news, tab_all = st.tabs(
-        ["Resume-to-JD Matcher (Live)", "News Topic Classifier (Demo)", "All 8 Tasks & Verified Metrics"]
+        ["Resume-to-JD Matcher (Explainable)", "News Topic Classifier (Demo)", "All 8 Tasks & Verified Metrics"]
     )
 
     with tab_match:
-        st.subheader("Resume-to-Job-Description Cosine Similarity")
+        st.subheader("Explainable Resume-to-Job-Description Matcher")
         st.caption(
-            "Runs live TF-IDF cosine similarity on CPU. Full Task 8 repo uses "
-            "`SentenceTransformers (all-mpnet-base-v2)` (0.7706 mean top-1 cosine similarity)."
+            f"Runs bounded CPU TF-IDF cosine similarity ({MIN_INPUT_CHARS}–{MAX_INPUT_CHARS:,} chars) via `src.demo_service.score_resume_tfidf`. "
+            "Full offline Task 8 notebook uses `SentenceTransformers (all-mpnet-base-v2)` (0.7706 mean top-1 cosine similarity)."
         )
         c1, c2, c3 = st.columns(3)
         if c1.button("Load AI Intern Example", use_container_width=True):
             st.session_state["el_res"] = (
                 "AI undergraduate at Cairo University. Built DenseNet121 PyTorch medical X-ray model "
-                "(0.9899 AUROC, Grad-CAM, Docker, 20 pytest) and YOLOv8 + DeepSORT perception dashboard."
+                "(0.9896 AUROC, Grad-CAM, Docker, pytest) and YOLOv8n + DeepSORT perception dashboard."
             )
             st.session_state["el_jd"] = (
                 "Seeking an AI Engineer Intern skilled in Python, PyTorch, Computer Vision, Docker, and pytest."
@@ -90,19 +89,24 @@ def main() -> None:
             st.session_state["el_jd"] = ""
 
         col_l, col_r = st.columns(2)
-        res_txt = col_l.text_area("Resume Text", value=st.session_state.get("el_res", ""), height=140)
-        jd_txt = col_r.text_area("Job Description Text", value=st.session_state.get("el_jd", ""), height=140)
+        res_txt = col_l.text_area("Resume Text", value=st.session_state.get("el_res", ""), height=150, max_chars=MAX_INPUT_CHARS)
+        jd_txt = col_r.text_area("Job Description Text", value=st.session_state.get("el_jd", ""), height=150, max_chars=MAX_INPUT_CHARS)
 
-        if st.button("Compute Cosine Similarity", type="primary"):
-            if len(res_txt.strip()) < 15 or len(jd_txt.strip()) < 15:
-                st.warning("Please enter at least 15 characters in both fields (or load an example).")
-            else:
-                t0 = time.perf_counter()
-                vec = TfidfVectorizer(stop_words="english", ngram_range=(1, 2))
-                mat = vec.fit_transform([res_txt, jd_txt])
-                score = float(cosine_similarity(mat[0:1], mat[1:2])[0, 0])
-                ms = (time.perf_counter() - t0) * 1000
-                st.success(f"TF-IDF Cosine Similarity: **{score * 100:.1f}%** (CPU latency: {ms:.2f} ms)")
+        if st.button("Compute Explainable Similarity", type="primary"):
+            try:
+                result = score_resume_tfidf(res_txt, jd_txt, top_k=10)
+                m1, m2, m3 = st.columns(3)
+                m1.metric("TF-IDF Cosine Similarity", f"{result['similarity_pct']:.2f}%")
+                m2.metric("CPU Latency", f"{result['latency_ms']:.2f} ms")
+                m3.metric("Matched Key Terms", str(len(result["matched_terms"])))
+                st.progress(min(max(result["similarity_score"], 0.0), 1.0))
+                if result["matched_terms"]:
+                    st.success("Top Shared Keywords: " + ", ".join(f"`{t}`" for t in result["matched_terms"]))
+                else:
+                    st.info("No overlapping non-stopword n-grams detected between the two texts.")
+                st.caption(f"Engine: {result['engine']}")
+            except ValueError as exc:
+                st.warning(str(exc))
 
     with tab_news:
         st.subheader("4-Class News Categorization (Lightweight CPU Demo)")
@@ -110,9 +114,20 @@ def main() -> None:
             "Note: Full AG News 120k-sample training (88.1% F1) lives in `Task_2_News_Classification/`. "
             "This lightweight web demo uses a compact seed corpus so free-tier CPU memory stays under 150 MB."
         )
+        ex1, ex2, ex3, ex4 = st.columns(4)
+        if ex1.button("Sci/Tech Example", use_container_width=True):
+            st.session_state["el_news"] = "New open-source PyTorch compiler improves GPU inference speed for developers"
+        if ex2.button("Business Example", use_container_width=True):
+            st.session_state["el_news"] = "Central bank holds interest rates steady as quarterly earnings beat forecasts"
+        if ex3.button("Sports Example", use_container_width=True):
+            st.session_state["el_news"] = "National football team wins championship final in dramatic overtime"
+        if ex4.button("World Example", use_container_width=True):
+            st.session_state["el_news"] = "United Nations summit concludes with new international climate accord"
+
         headline = st.text_input(
             "Enter a news headline:",
-            value="New open-source PyTorch compiler improves GPU inference speed for developers",
+            value=st.session_state.get("el_news", "New open-source PyTorch compiler improves GPU inference speed for developers"),
+            max_chars=500,
         )
         if st.button("Classify Headline", type="primary"):
             if not headline.strip():
@@ -128,18 +143,18 @@ def main() -> None:
         st.markdown(
             "Live CI Status: [![CI](https://github.com/Eslammohammedd/Elevvo-NLP-Internship/actions/workflows/ci.yml/badge.svg)]"
             "(https://github.com/Eslammohammedd/Elevvo-NLP-Internship/actions/workflows/ci.yml) "
-            "— automated task & asset-path `pytest` suite runs on every push to `main`."
+            "— automated root + 8-task `pytest` suite runs via `scripts/run_all_tests.py`."
         )
         df = pd.DataFrame(
             [
-                {"Task": "1. IMDb Sentiment", "Model": "TF-IDF + Logistic Regression", "Verified Metric": "85.3% Acc, 85.1% F1", "Free-Tier CPU Status": "Supported locally"},
-                {"Task": "2. AG News 4-Class", "Model": "TF-IDF + Linear SVM", "Verified Metric": "88.1% Acc & F1", "Free-Tier CPU Status": "Lightweight demo active"},
-                {"Task": "3. LIAR Fake News", "Model": "Regularized Linear Classifier", "Verified Metric": "62.5% Accuracy", "Free-Tier CPU Status": "Supported locally"},
-                {"Task": "4. Named Entity Recognition", "Model": "spaCy NER + displaCy", "Verified Metric": "PER / ORG / LOC extraction", "Free-Tier CPU Status": "Supported locally"},
-                {"Task": "5. Topic Modeling", "Model": "LDA & NMF", "Verified Metric": "Unsupervised news themes", "Free-Tier CPU Status": "Supported locally"},
-                {"Task": "6. Extractive QA (SQuAD v1.1)", "Model": "DistilBERT (fixed span select)", "Verified Metric": "74.2% F1, 57.0% EM", "Free-Tier CPU Status": "Heavy (~260 MB weights; run via GitHub/Colab)"},
-                {"Task": "7. Summarization (CNN/DM)", "Model": "T5-Small", "Verified Metric": "0.317 ROUGE-1, 0.237 ROUGE-L", "Free-Tier CPU Status": "Heavy (~240 MB weights; run via GitHub/Colab)"},
-                {"Task": "8. Resume Screening", "Model": "SentenceTransformers (all-mpnet-base-v2)", "Verified Metric": "0.7706 mean top-1 cosine similarity", "Free-Tier CPU Status": "TF-IDF live demo active"},
+                {"Task": "1. IMDb Sentiment", "Model": "TF-IDF + Logistic Regression", "Verified Metric": "85.3% Acc, 85.1% F1", "Deployment Mode": "Local / Reproducible CLI"},
+                {"Task": "2. AG News 4-Class", "Model": "TF-IDF + Linear SVM", "Verified Metric": "88.1% Acc & F1", "Deployment Mode": "Lightweight seed demo active"},
+                {"Task": "3. LIAR Fake News", "Model": "Regularized Linear Classifier", "Verified Metric": "62.5% Accuracy", "Deployment Mode": "Local / Reproducible CLI"},
+                {"Task": "4. Named Entity Recognition", "Model": "spaCy NER + displaCy", "Verified Metric": "PER / ORG / LOC extraction", "Deployment Mode": "Local / Reproducible CLI"},
+                {"Task": "5. Topic Modeling", "Model": "LDA & NMF", "Verified Metric": "Unsupervised news themes", "Deployment Mode": "Local / Reproducible CLI"},
+                {"Task": "6. Extractive QA (SQuAD v1.1)", "Model": "DistilBERT (fixed span select)", "Verified Metric": "74.2% F1, 57.0% EM", "Deployment Mode": "Heavy (~260 MB; GitHub/Colab)"},
+                {"Task": "7. Summarization (CNN/DM)", "Model": "T5-Small + Frequency Extractive", "Verified Metric": "0.317 ROUGE-1, 0.237 ROUGE-L", "Deployment Mode": "Heavy (~240 MB; GitHub/Colab)"},
+                {"Task": "8. Resume Screening", "Model": "SentenceTransformers (all-mpnet-base-v2)", "Verified Metric": "0.7706 mean top-1 cosine", "Deployment Mode": "Explainable TF-IDF CPU demo active"},
             ]
         )
         st.dataframe(df, use_container_width=True, hide_index=True)

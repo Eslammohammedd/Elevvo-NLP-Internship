@@ -1,42 +1,40 @@
+"""Text preprocessing pipeline for Task 5 (Topic Modeling)."""
+
+from __future__ import annotations
+
 import re
-import nltk
-from nltk.corpus import stopwords
-from nltk.stem import WordNetLemmatizer
-from nltk.tokenize import word_tokenize
+import sys
+from pathlib import Path
 
-def download_nltk_resources():
-    """Download required NLTK resources."""
-    nltk.download('stopwords', quiet=True)
-    nltk.download('wordnet', quiet=True)
-    nltk.download('punkt', quiet=True)
-    nltk.download('punkt_tab', quiet=True)
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
-def preprocess_text(text: str) -> list:
-    """
-    Full text preprocessing pipeline for topic modeling.
-    Returns a list of clean tokens (not a joined string).
-    LDA works best with tokenized lists.
-    """
-    download_nltk_resources()
-    lemmatizer = WordNetLemmatizer()
-    stop_words = set(stopwords.words('english'))
+from src.nltk_resources import (  # noqa: E402
+    bootstrap_nltk_resources,
+    configure_nltk_path,
+    lemmatize_token,
+    load_english_stopwords,
+    tokenize_words,
+)
 
-    # 1. Lowercase
+
+def download_nltk_resources(target_dir: str | Path | None = None) -> dict[str, bool]:
+    """Explicitly configure or bootstrap NLTK resources (never called automatically on import)."""
+    configure_nltk_path(target_dir)
+    return bootstrap_nltk_resources(target_dir=target_dir)
+
+
+def preprocess_text(text: str) -> list[str]:
+    """Full text preprocessing pipeline for topic modeling returning clean tokens."""
+    stop_words = load_english_stopwords()
     text = text.lower()
-    # 2. Remove HTML tags
-    text = re.sub(r'<.*?>', '', text)
-    # 3. Remove non-alphabetic characters
-    text = re.sub(r'[^a-z\s]', '', text)
-    # 4. Tokenize
-    tokens = word_tokenize(text)
-    # 5. Remove stopwords, short tokens, and lemmatize
-    tokens = [
-        lemmatizer.lemmatize(t)
-        for t in tokens
-        if t not in stop_words and len(t) > 2
-    ]
-    return tokens
+    text = re.sub(r"<.*?>", "", text)
+    text = re.sub(r"[^a-z\s]", "", text)
+    tokens = tokenize_words(text)
+    return [lemmatize_token(t) for t in tokens if t not in stop_words and len(t) > 2]
 
-def preprocess_corpus(texts: list) -> list:
+
+def preprocess_corpus(texts: list[str]) -> list[list[str]]:
     """Preprocess a list of texts and return a list of token lists."""
     return [preprocess_text(text) for text in texts]

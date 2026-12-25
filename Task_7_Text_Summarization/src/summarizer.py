@@ -1,11 +1,15 @@
-import torch
 import re
+import sys
 from collections import defaultdict
+from pathlib import Path
+import torch
 from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
-from nltk.tokenize import sent_tokenize
-from nltk.corpus import stopwords
 
-from preprocess import download_nltk_resources
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from src.nltk_resources import load_english_stopwords, tokenize_sentences  # noqa: E402
 
 
 def load_t5_model(model_name='t5-small'):
@@ -40,9 +44,8 @@ def frequency_extractive_summary(text, num_sentences=3):
     if not text or not text.strip() or num_sentences <= 0:
         return ""
 
-    download_nltk_resources()
-    stop_words = set(stopwords.words('english'))
-    sentences = sent_tokenize(text)
+    stop_words = load_english_stopwords()
+    sentences = tokenize_sentences(text)
     if not sentences:
         return ""
     if len(sentences) <= num_sentences:
