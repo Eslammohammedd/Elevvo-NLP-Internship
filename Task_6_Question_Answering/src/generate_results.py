@@ -60,7 +60,7 @@ def main():
         try:
             answers_dict = ast.literal_eval(row['answers'])
             truth = answers_dict['text'][0] if len(answers_dict['text']) > 0 else ""
-        except:
+        except (ValueError, SyntaxError, KeyError, TypeError):
             truth = str(row['answers'])
 
         result = answer_question(qa_pipeline, context, question)
