@@ -52,7 +52,9 @@ def get_news_demo_pipeline() -> Pipeline:
 def main() -> None:
     st.title("Elevvo Pathways — NLP Internship Interactive Suite")
     st.caption(
-        "Lightweight CPU deployment of the 8-task NLP portfolio (31/31 passing pytest tests). "
+        "Lightweight CPU deployment of the 8-task NLP portfolio "
+        "(automated test suite & asset integrity verified on "
+        "[GitHub Actions CI](https://github.com/Eslammohammedd/Elevvo-NLP-Internship/actions/workflows/ci.yml)). "
         "Visitor inputs are processed strictly in memory and never stored."
     )
 
@@ -122,7 +124,12 @@ def main() -> None:
                 st.success(f"Predicted Category: **{pred}** ({ms:.2f} ms)")
 
     with tab_all:
-        st.subheader("Verified Benchmarks Across All 8 Internship Tasks (31/31 pytest)")
+        st.subheader("Verified Benchmarks Across All 8 Internship Tasks")
+        st.markdown(
+            "Live CI Status: [![CI](https://github.com/Eslammohammedd/Elevvo-NLP-Internship/actions/workflows/ci.yml/badge.svg)]"
+            "(https://github.com/Eslammohammedd/Elevvo-NLP-Internship/actions/workflows/ci.yml) "
+            "— automated task & asset-path `pytest` suite runs on every push to `main`."
+        )
         df = pd.DataFrame(
             [
                 {"Task": "1. IMDb Sentiment", "Model": "TF-IDF + Logistic Regression", "Verified Metric": "85.3% Acc, 85.1% F1", "Free-Tier CPU Status": "Supported locally"},
